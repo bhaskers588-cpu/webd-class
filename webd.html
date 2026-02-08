@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Arcadia — Digital Library</title>
+  <style>
+    /* Reset + simple utility classes */
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#7c5cff; --glass:rgba(255,255,255,0.05);
+      --text:#e6eef8; --soft:#cfe0ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:linear-gradient(180deg,#071025 0%, #0b1220 100%); color:var(--text);}
+    a{color:inherit}
+
+    .container{max-width:1180px;margin:32px auto;padding:20px}
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#ff6b9f);display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 6px 20px rgba(124,92,255,0.18)}
+    .brand h1{margin:0;font-size:18px}
+    .tag{font-size:12px;color:var(--muted)}
+
+    /* Search */
+    .search{display:flex;gap:12px;align-items:center}
+    .search input{padding:10px 14px;border-radius:10px;border:0;background:var(--glass);color:var(--text);min-width:260px}
+    .btn{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;color:white;font-weight:600;cursor:pointer}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;color:var(--soft);cursor:pointer}
+
+    /* Hero */
+    .hero{display:grid;grid-template-columns:1fr 360px;gap:20px;margin-top:22px;align-items:center}
+    .hero-card{background:linear-gradient(90deg, rgba(124,92,255,0.18), rgba(255,107,159,0.08));padding:28px;border-radius:16px;box-shadow:0 10px 50px rgba(2,6,23,0.6)}
+    .hero h2{margin:0 0 8px 0;font-size:28px}
+    .hero p{color:var(--muted);margin:0 0 12px 0}
+
+    /* categories */
+    .cats{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}
+    .cat{padding:8px 12px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--soft);cursor:pointer}
+    .cat.active{background:var(--accent);color:white;border:0}
+
+    /* grid */
+    .controls{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);transition:transform .18s ease, box-shadow .18s ease}
+    .card:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(2,6,23,0.6)}
+    .cover{width:100%;height:230px;object-fit:cover;border-radius:8px;background:#081224}
+    .meta{display:flex;justify-content:space-between;margin-top:10px;align-items:center}
+    .meta .title{font-weight:700;font-size:14px}
+    .meta .type{font-size:12px;color:var(--muted)}
+    .blurb{color:var(--muted);font-size:13px;margin-top:8px;min-height:36px}
+
+    /* list layout */
+    .list .card{display:flex;gap:12px;align-items:flex-start}
+    .list .cover{width:140px;height:180px;flex-shrink:0}
+
+    /* reader modal */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.6);padding:24px}
+    .reader{width:100%;max-width:900px;background:linear-gradient(180deg,#081424,#0f2133);border-radius:12px;padding:18px;color:var(--text)}
+    .reader .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .pages{height:60vh;overflow:auto;padding:12px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));line-height:1.8}
+
+    /* footer */
+    footer{text-align:center;color:var(--muted);margin:34px 0}
+
+    /* responsive */
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr}
+      .hero-card{order:2}
+      .search input{min-width:160px}
+      .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+    }
+
+    /* small helpers */
+    .muted{color:var(--muted)}
+    .row{display:flex;gap:10px;align-items:center}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">AL</div>
+        <div>
+          <h1>Arcadia Library</h1>
+          <div class="tag">Novels • Manga • Anime scripts • Short stories</div>
+        </div>
+      </div>
+
+      <div class="search">
+        <input id="search" placeholder="Search titles, authors, genres..." />
+        <button class="btn" id="addBtn">Start Reading</button>
+        <button class="ghost" id="toggleLayout">Grid</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-card">
+          <h2>Discover your next favourite story</h2>
+          <p>Unified collection of classic novels, trending manga, anime scripts and curated reading lists — beautifully presented for any device.</p>
+          <div class="row cats" id="categories"></div>
+
+          <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+            <button class="ghost">Free samples</button>
+            <button class="ghost">Curated lists</button>
+            <button class="ghost">Night mode</button>
+          </div>
+        </div>
+
+        <aside>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <img class="cover" src="https://picsum.photos/seed/1/400/600" alt="cover" />
+            <img class="cover" src="https://picsum.photos/seed/2/400/600" alt="cover" />
+            <img class="cover" src="https://picsum.photos/seed/3/400/600" alt="cover" />
+            <img class="cover" src="https://picsum.photos/seed/4/400/600" alt="cover" />
+          </div>
+        </aside>
+      </section>
+
+      <div class="controls">
+        <div id="count" class="muted">Showing <span id="num">0</span> items</div>
+        <div class="row">
+          <button class="ghost" id="toggleView">Switch to List</button>
+        </div>
+      </div>
+
+      <section id="shelf" class="grid" aria-live="polite"></section>
+
+    </main>
+
+    <footer>
+      © <span id="year"></span> Arcadia Library — built for curious readers.
+    </footer>
+  </div>
+
+  <!-- Reader modal template -->
+  <template id="readerTpl">
+    <div class="modal">
+      <div class="reader">
+        <div class="toolbar">
+          <div>
+            <strong id="rTitle"></strong>
+            <div class="muted" id="rMeta"></div>
+          </div>
+          <div>
+            <button class="ghost" id="closeReader">Close</button>
+          </div>
+        </div>
+        <div class="pages" id="rPages"></div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    // Sample data (replace with real content or fetch from server)
+    const BOOKS = [
+      {id:1,title:'Attack on Titan',author:'Hajime Isayama',type:'Manga',cover:'https://picsum.photos/seed/attack-on-titan/800/1200',blurb:'Humanity fights for survival against towering humanoid Titans in a brutal, tense epic.'},
+      {id:2,title:'Jujutsu Kaisen',author:'Gege Akutami',type:'Manga',cover:'https://picsum.photos/seed/jujutsu-kaisen/800/1200',blurb:'A young sorcerer battles curses with raw power, wit and powerful allies.'},
+      {id:3,title:'One Piece',author:'Eiichiro Oda',type:'Manga',cover:'https://picsum.photos/seed/one-piece/800/1200',blurb:'A pirate adventure about friendship, freedom and chasing the ultimate treasure.'},
+      {id:4,title:'Naruto',author:'Masashi Kishimoto',type:'Manga',cover:'https://picsum.photos/seed/naruto/800/1200',blurb:'A young ninja seeks recognition and dreams of becoming his village\'s leader.'},
+      {id:5,title:'My Hero Academia',author:'Kohei Horikoshi',type:'Manga',cover:'https://picsum.photos/seed/my-hero-academia/800/1200',blurb:'A world of superheroes where a determined boy trains to become the greatest hero.'},
+      {id:6,title:'Demon Slayer',author:'Koyoharu Gotouge',type:'Manga',cover:'https://picsum.photos/seed/demon-slayer/800/1200',blurb:'A heartfelt, intense tale of a brother\'s quest to save his sister from demonic transformation.'},
+      {id:7,title:'Death Note',author:'Tsugumi Ohba & Takeshi Obata',type:'Manga',cover:'https://picsum.photos/seed/death-note/800/1200',blurb:'A cat-and-mouse psychological thriller where a supernatural notebook grants deadly power.'},
+      {id:8,title:'Fullmetal Alchemist',author:'Hiromu Arakawa',type:'Manga',cover:'https://picsum.photos/seed/fullmetal/800/1200',blurb:'Two brothers use alchemy in a quest for redemption after a tragic mistake.'},
+      {id:9,title:'Bleach',author:'Tite Kubo',type:'Manga',cover:'https://picsum.photos/seed/bleach/800/1200',blurb:'A teenager becomes a Soul Reaper and battles malevolent spirits to protect the living.'},
+      {id:10,title:'Hunter x Hunter',author:'Yoshihiro Togashi',type:'Manga',cover:'https://picsum.photos/seed/hunter-x-hunter/800/1200',blurb:'A young boy seeks his father and faces ever-changing challenges in a dangerous world.'},
+      {id:11,title:'The Velvet Sky',author:'A. Novelist',type:'Novel',cover:'https://picsum.photos/seed/novel1/800/1200',blurb:'A moving tale about hope and loss.'},
+      {id:12,title:'Rising Mecha',author:'Manga Studio',type:'Manga',cover:'https://picsum.photos/seed/manga1/800/1200',blurb:'High-octane mecha battles and coming-of-age drama.'},
+      {id:13,title:'Whispering Pages',author:'Classic Author',type:'Novel',cover:'https://picsum.photos/seed/novel2/800/1200',blurb:'A classic reimagined for today\'s readers.'},
+      {id:14,title:'Otaku Notebook',author:'Anime Fan',type:'Anime Script',cover:'https://picsum.photos/seed/anime1/800/1200',blurb:'Behind-the-scenes of your favorite shows.'},
+      {id:15,title:'Midnight Library',author:'Short Story Co.',type:'Short Stories',cover:'https://picsum.photos/seed/short1/800/1200',blurb:'A collection of short stories for late nights.'},
+      {id:16,title:'Garden of Ink',author:'L. Poet',type:'Novel',cover:'https://picsum.photos/seed/6/800/1200',blurb:'An intimate portrait of a small town.'}
+    ];
+
+    const CATEGORIES = ['All','Novel','Manga','Anime Script','Short Stories'];
+
+    // state
+    let state = {query:'',category:'All',layout:'grid'};
+
+    // DOM refs
+    const shelf = document.getElementById('shelf');
+    const categories = document.getElementById('categories');
+    const num = document.getElementById('num');
+    const year = document.getElementById('year');
+    const searchInput = document.getElementById('search');
+    const toggleLayoutBtn = document.getElementById('toggleLayout');
+    const toggleViewBtn = document.getElementById('toggleView');
+    const count = document.getElementById('count');
+
+    year.textContent = new Date().getFullYear();
+
+    // render categories
+    function renderCategories(){
+      categories.innerHTML = '';
+      CATEGORIES.forEach(cat=>{
+        const b = document.createElement('button');
+        b.className = 'cat' + (cat===state.category? ' active':'');
+        b.textContent = cat;
+        b.addEventListener('click', ()=>{ state.category = cat; render(); });
+        categories.appendChild(b);
+      });
+    }
+
+    // filter
+    function filtered(){
+      const q = state.query.trim().toLowerCase();
+      return BOOKS.filter(b=>{
+        if(state.category!=='All' && b.type!==state.category) return false;
+        if(!q) return true;
+        return b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || b.blurb.toLowerCase().includes(q);
+      });
+    }
+
+    // render shelf
+    function render(){
+      const items = filtered();
+      num.textContent = items.length;
+      shelf.className = state.layout === 'grid' ? 'grid' : 'grid list';
+      shelf.innerHTML = '';
+
+      items.forEach(b=>{
+        const el = document.createElement('article');
+        el.className = 'card';
+
+        const img = document.createElement('img');
+        img.className = 'cover';
+        img.src = b.cover;
+        img.alt = b.title;
+
+        const info = document.createElement('div');
+        info.style.marginTop = '8px';
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        const title = document.createElement('div'); title.className='title'; title.textContent = b.title;
+        const type = document.createElement('div'); type.className='type'; type.textContent = b.type;
+        meta.appendChild(title); meta.appendChild(type);
+
+        const blurb = document.createElement('div'); blurb.className='blurb'; blurb.textContent = b.blurb;
+
+        const actions = document.createElement('div'); actions.style.marginTop='10px';
+        const readBtn = document.createElement('button'); readBtn.className='btn'; readBtn.textContent='Read';
+        readBtn.addEventListener('click', ()=>openReader(b));
+        actions.appendChild(readBtn);
+
+        info.appendChild(meta);
+        info.appendChild(blurb);
+        info.appendChild(actions);
+
+        if(state.layout === 'list'){
+          el.appendChild(img); el.appendChild(info);
+        } else {
+          el.appendChild(img); el.appendChild(info);
+        }
+
+        shelf.appendChild(el);
+      });
+    }
+
+    // reader modal
+    function openReader(book){
+      const tpl = document.getElementById('readerTpl');
+      const node = tpl.content.cloneNode(true);
+      const modal = node.querySelector('.modal');
+      node.getElementById('rTitle').textContent = book.title;
+      node.getElementById('rMeta').textContent = `${book.author} • ${book.type}`;
+      const pages = node.getElementById('rPages');
+      // sample paragraphs
+      for(let i=0;i<12;i++){
+        const p = document.createElement('p');
+        p.textContent = `(${i+1}) ${book.title} — this is a sample paragraph to demonstrate the reader. Replace with actual content or integrate an EPUB/pdf reader.`;
+        pages.appendChild(p);
+      }
+
+      document.body.appendChild(modal);
+      modal.querySelector('#closeReader').addEventListener('click', ()=> document.body.removeChild(modal));
+      modal.addEventListener('click', (e)=>{ if(e.target === modal) document.body.removeChild(modal); });
+    }
+
+    // events
+    searchInput.addEventListener('input', (e)=>{ state.query = e.target.value; render(); });
+
+    toggleLayoutBtn.addEventListener('click', ()=>{
+      state.layout = state.layout === 'grid' ? 'list' : 'grid';
+      toggleLayoutBtn.textContent = state.layout === 'grid' ? 'Grid' : 'List';
+      render();
+    });
+
+    toggleViewBtn.addEventListener('click', ()=>{
+      state.layout = state.layout === 'grid' ? 'list' : 'grid';
+      toggleViewBtn.textContent = state.layout === 'grid' ? 'Switch to List' : 'Switch to Grid';
+      toggleLayoutBtn.textContent = state.layout === 'grid' ? 'Grid' : 'List';
+      render();
+    });
+
+    document.getElementById('addBtn').addEventListener('click', ()=>{
+      alert('This button would take users to the reader or signup flow in a full app.');
+    });
+
+    // initial
+    renderCategories(); render();
+  </script>
+</body>
+</html>
